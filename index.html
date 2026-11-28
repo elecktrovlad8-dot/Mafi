@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Mafia Omni OS — Masterpiece Edition</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%236366f1'/%3E%3Cstop offset='100%25' stop-color='%23f43f5e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='4' y='4' width='112' height='112' rx='28' fill='%23070b18' stroke='url(%23g)' stroke-width='4'/%3E%3Cpath d='M36 58 L43 32 C44 28 48 26 52 28 L60 31 L68 28 C72 26 76 28 77 32 L84 58 Z' fill='%23f8fafc'/%3E%3Cpath d='M37.5 52 L82.5 52 L84 59 L36 59 Z' fill='%23f43f5e'/%3E%3Cpath d='M16 61 C32 54 88 54 104 61 C92 67 28 67 16 61 Z' fill='%23e2e8f0'/%3E%3Cpath d='M38 74 L53 77 L48 82 L39 79 Z M82 74 L67 77 L72 82 L81 79 Z' fill='%23818cf8'/%3E%3Cpath d='M51 91 L60 95 L69 91 L69 100 L60 96 L51 100 Z' fill='%23f43f5e'/%3E%3C/svg%3E">
     
     <!-- React & Babel -->
     <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
@@ -124,11 +125,11 @@
     <div id="root"></div>
 
     <script type="text/babel">
-        const { useState, useEffect, useRef, useMemo } = React;
+        const { useState, useEffect, useRef, useMemo, useId } = React;
 
         // ============================================================================
         // БЛОК НАСТРОЙКИ МУЗЫКИ (ВСТАВЬТЕ СЮДА ПУТИ К ВАШИМ АУДИОФАЙЛАМ)
-        // Также вы можете выбрать файлы прямо внутри приложения через кнопку "Аудиотека"
+        // Также вы можете выбрать файлы любого аудиоформата прямо в "Аудиотеке"
         // ============================================================================
         const AUDIO_FILES_CONFIG = {
             // 1. Фоновая музыка (играет на протяжении всей игры, зациклена)
@@ -172,6 +173,80 @@
                 if (intensity === 'pulse') navigator.vibrate([15, 40, 15, 40, 20]);
                 if (intensity === 'distribute') navigator.vibrate([15, 40, 15, 40, 15, 40]);
             } catch(e) {}
+        };
+
+        // Фирменный векторный логотип Mafia Omni OS
+        const MafiaLogo = ({ size = 48, className = "" }) => {
+            const uid = useId().replace(/:/g, '');
+            const bgId = `bg-${uid}`;
+            const borderId = `bd-${uid}`;
+            const hatId = `hat-${uid}`;
+            const accentId = `acc-${uid}`;
+            const glowId = `glow-${uid}`;
+
+            return (
+                <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width={size}
+                    height={size}
+                    viewBox="0 0 120 120"
+                    fill="none"
+                    className={className}
+                    aria-label="Mafia OS Logo"
+                >
+                    <defs>
+                        <radialGradient id={bgId} cx="50%" cy="30%" r="75%">
+                            <stop offset="0%" stopColor="#171e38" />
+                            <stop offset="100%" stopColor="#050814" />
+                        </radialGradient>
+                        <linearGradient id={borderId} x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stopColor="#6366f1" />
+                            <stop offset="55%" stopColor="#a855f7" />
+                            <stop offset="100%" stopColor="#f43f5e" />
+                        </linearGradient>
+                        <linearGradient id={hatId} x1="20%" y1="0%" x2="80%" y2="100%">
+                            <stop offset="0%" stopColor="#ffffff" />
+                            <stop offset="100%" stopColor="#cbd5e1" />
+                        </linearGradient>
+                        <linearGradient id={accentId} x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stopColor="#e11d48" />
+                            <stop offset="50%" stopColor="#fb7185" />
+                            <stop offset="100%" stopColor="#e11d48" />
+                        </linearGradient>
+                        <filter id={glowId} x="-25%" y="-25%" width="150%" height="150%">
+                            <feGaussianBlur stdDeviation="2.5" result="blur" />
+                            <feMerge>
+                                <feMergeNode in="blur" />
+                                <feMergeNode in="SourceGraphic" />
+                            </feMerge>
+                        </filter>
+                    </defs>
+
+                    {/* Основа бейджа */}
+                    <rect x="4" y="4" width="112" height="112" rx="28" fill={`url(#${bgId})`} stroke={`url(#${borderId})`} strokeWidth="2.8" />
+                    
+                    {/* Тонкое тактическое кольцо */}
+                    <circle cx="60" cy="60" r="44" stroke={`url(#${borderId})`} strokeWidth="1" strokeOpacity="0.3" strokeDasharray="5 5" />
+
+                    {/* Силуэт шляпы федоры */}
+                    <path d="M36 58 L43 31 C44 27 48 25 52 27 L60 30.5 L68 27 C72 25 76 27 77 31 L84 58 Z" fill={`url(#${hatId})`} />
+                    
+                    {/* Алая лента на шляпе */}
+                    <path d="M37.4 51.5 L82.6 51.5 L84 58.5 L36 58.5 Z" fill={`url(#${accentId})`} />
+
+                    {/* Поля шляпы */}
+                    <path d="M16 61 C33 53.5 87 53.5 104 61 C91 67.5 29 67.5 16 61 Z" fill={`url(#${hatId})`} />
+
+                    {/* Светящийся взгляд из тени */}
+                    <g filter={`url(#${glowId})`}>
+                        <path d="M37 74 L53 77 L48 82.5 L39 79.5 Z" fill="#818cf8" />
+                        <path d="M83 74 L67 77 L72 82.5 L81 79.5 Z" fill="#818cf8" />
+                    </g>
+
+                    {/* Минималистичная бабочка */}
+                    <path d="M51 90.5 L60 95 L69 90.5 L69 100.5 L60 96 L51 100.5 Z" fill={`url(#${accentId})`} />
+                </svg>
+            );
         };
 
         const iconsPaths = {
@@ -263,6 +338,7 @@
             
             // ================= АУДИО СИСТЕМА (ТОЛЬКО ФОН + РОЛИ) =================
             const [tracks, setTracks] = useState(AUDIO_FILES_CONFIG);
+            const [audioErrors, setAudioErrors] = useState({});
             const [bgMusicEnabled, setBgMusicEnabled] = useState(true);
             const [roleMusicEnabled, setRoleMusicEnabled] = useState(true);
             
@@ -273,6 +349,7 @@
 
             const bgAudioRef = useRef(null);
             const roleAudioRef = useRef(null);
+            const activeRoleKeyRef = useRef(null);
 
             const [showLog, setShowLog] = useState(false);
             const [gameLog, setGameLog] = useState([]);
@@ -284,16 +361,31 @@
             
             const [history, setHistory] = useState([]);
 
-            // Инициализация аудио-объектов и очистка таймеров при размонтировании
+            // Инициализация аудио-объектов и обработчиков ошибок декодирования
             useEffect(() => {
-                bgAudioRef.current = new Audio();
-                bgAudioRef.current.loop = true;
-                roleAudioRef.current = new Audio();
-                roleAudioRef.current.loop = true;
+                const bg = new Audio();
+                bg.loop = true;
+                bg.onerror = () => {
+                    if (bg.getAttribute('data-src')?.startsWith('blob:')) {
+                        setAudioErrors(prev => ({ ...prev, BACKGROUND: 'Браузер не смог воспроизвести этот формат файла' }));
+                    }
+                };
+
+                const role = new Audio();
+                role.loop = true;
+                role.onerror = () => {
+                    const key = activeRoleKeyRef.current;
+                    if (key && role.getAttribute('data-src')?.startsWith('blob:')) {
+                        setAudioErrors(prev => ({ ...prev, [key]: 'Браузер не смог воспроизвести этот формат файла' }));
+                    }
+                };
+
+                bgAudioRef.current = bg;
+                roleAudioRef.current = role;
 
                 return () => {
-                    bgAudioRef.current?.pause();
-                    roleAudioRef.current?.pause();
+                    bg.pause();
+                    role.pause();
                     clearTimeout(nightAnimTimerRef.current);
                     clearTimeout(distributionTimerRef.current);
                     clearTimeout(timerRef.current);
@@ -354,7 +446,7 @@
                 }
             }, [bgMusicEnabled, tracks.BACKGROUND]);
 
-            // 2. Громкость и Auto-Ducking Фоновой Музыки (отдельно, чтобы не сбивать трек)
+            // 2. Громкость и Auto-Ducking Фоновой Музыки
             useEffect(() => {
                 const bgAudio = bgAudioRef.current;
                 if (!bgAudio) return;
@@ -362,7 +454,7 @@
                 bgAudio.volume = isRolePlayingNow ? Math.max(0.05, bgVolume * 0.25) : bgVolume;
             }, [bgVolume, phase, roleMusicEnabled, currentNightRoleKey, previewTrackKey]);
 
-            // 3. Громкость Музыки Ролей (отдельно, чтобы регулировка ползунка не перезапускала трек)
+            // 3. Громкость Музыки Ролей
             useEffect(() => {
                 if (roleAudioRef.current) {
                     roleAudioRef.current.volume = roleVolume;
@@ -375,6 +467,7 @@
                 if (!roleAudio) return;
 
                 if (previewTrackKey && tracks[previewTrackKey]?.src) {
+                    activeRoleKeyRef.current = previewTrackKey;
                     const previewSrc = tracks[previewTrackKey].src;
                     if (roleAudio.getAttribute('data-src') !== previewSrc) {
                         roleAudio.src = previewSrc;
@@ -386,6 +479,7 @@
                 }
 
                 if (phase === PHASES.NIGHT && roleMusicEnabled && currentNightRoleKey) {
+                    activeRoleKeyRef.current = currentNightRoleKey;
                     const trackSrc = tracks[currentNightRoleKey]?.src;
                     if (trackSrc) {
                         if (roleAudio.getAttribute('data-src') !== trackSrc) {
@@ -398,15 +492,33 @@
                         roleAudio.pause();
                     }
                 } else {
+                    activeRoleKeyRef.current = null;
                     roleAudio.pause();
                 }
             }, [phase, currentNightRoleKey, roleMusicEnabled, tracks, previewTrackKey]);
 
-            // Загрузка пользовательского аудиофайла прямо в браузере
+            // Загрузка пользовательского аудиофайла любого формата (без ограничений системного фильтра)
             const handleFileUpload = (trackKey, event) => {
                 const file = event.target.files?.[0];
+                event.target.value = '';
                 if (!file) return;
+
+                // Отсекаем только заведомо не-медиа файлы (картинки, тексты, PDF)
+                if (file.type && (file.type.startsWith('image/') || file.type.startsWith('text/') || file.type === 'application/pdf')) {
+                    setAudioErrors(prev => ({
+                        ...prev,
+                        [trackKey]: 'Выбран не аудиофайл. Поддерживаются MP3, WAV, OGG, M4A, FLAC, AAC, OPUS, WebM, MP4 и др.'
+                    }));
+                    return;
+                }
+
                 const objectUrl = URL.createObjectURL(file);
+                setAudioErrors(prev => {
+                    const next = { ...prev };
+                    delete next[trackKey];
+                    return next;
+                });
+
                 setTracks(prev => {
                     const oldSrc = prev[trackKey]?.src;
                     if (oldSrc && oldSrc.startsWith('blob:')) {
@@ -946,9 +1058,7 @@
                             <div className="omni-glass rounded-[2.5rem] max-w-3xl w-full max-h-[90vh] flex flex-col border border-indigo-500/30 overflow-hidden shadow-[0_0_80px_rgba(99,102,241,0.25)]">
                                 <div className="p-6 sm:p-8 border-b border-white/10 flex justify-between items-center bg-slate-900/60">
                                     <div className="flex items-center gap-4">
-                                        <div className="p-3 rounded-2xl bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">
-                                            <Icon name="Headphones" size={26} />
-                                        </div>
+                                        <MafiaLogo size={46} className="shrink-0 drop-shadow-[0_0_15px_rgba(99,102,241,0.4)]" />
                                         <div>
                                             <h3 className="text-xl sm:text-2xl font-black text-white tracking-wide uppercase">Аудио-Студия Mafia OS</h3>
                                             <p className="text-xs text-slate-400">Настройка фоновой музыки и индивидуальных тем выходов ролей</p>
@@ -991,24 +1101,32 @@
                                         </div>
                                     </div>
 
-                                    {/* Список треков с возможностью загрузить свой файл */}
+                                    {/* Список треков с возможностью загрузить свой файл любого формата */}
                                     <div className="space-y-3">
-                                        <div className="text-xs font-black uppercase tracking-widest text-slate-400">Аудиофайлы по ролям (можно выбрать файлы с устройства или прописать в коде):</div>
+                                        <div className="text-xs font-black uppercase tracking-widest text-slate-400">
+                                            Аудиофайлы по ролям (любой формат: MP3, WAV, OGG, M4A, FLAC, AAC, OPUS, WebM, MP4):
+                                        </div>
                                         {Object.entries(tracks).map(([key, item]) => {
                                             const isPreviewing = previewTrackKey === key;
+                                            const errorMsg = audioErrors[key];
                                             return (
                                                 <div key={key} className="p-4 rounded-2xl omni-card flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-white/5">
-                                                    <div className="space-y-1">
+                                                    <div className="space-y-1 min-w-0">
                                                         <div className="font-black text-white text-base flex items-center gap-2">
-                                                            {key === 'BACKGROUND' ? <span className="w-2.5 h-2.5 rounded-full bg-indigo-400"/> : <span className="w-2.5 h-2.5 rounded-full bg-fuchsia-400"/>}
-                                                            {item.title}
+                                                            {key === 'BACKGROUND' ? <span className="w-2.5 h-2.5 rounded-full bg-indigo-400 shrink-0"/> : <span className="w-2.5 h-2.5 rounded-full bg-fuchsia-400 shrink-0"/>}
+                                                            <span className="truncate">{item.title}</span>
                                                         </div>
                                                         <div className="font-tech text-xs text-slate-400 truncate max-w-md">
                                                             Путь / Файл: <span className="text-indigo-300">{item.fileName || item.src}</span>
                                                         </div>
+                                                        {errorMsg && (
+                                                            <div className="text-xs font-bold text-rose-400 pt-0.5">
+                                                                {errorMsg}
+                                                            </div>
+                                                        )}
                                                     </div>
 
-                                                    <div className="flex items-center gap-2">
+                                                    <div className="flex items-center gap-2 shrink-0">
                                                         {key !== 'BACKGROUND' && (
                                                             <button 
                                                                 onClick={() => setPreviewTrackKey(isPreviewing ? null : key)}
@@ -1020,8 +1138,8 @@
                                                         )}
                                                         <label className="cursor-pointer px-4 py-2.5 rounded-xl bg-indigo-600/25 hover:bg-indigo-600/40 border border-indigo-500/40 text-indigo-200 text-xs font-black uppercase tracking-wider flex items-center gap-2 transition">
                                                             <Icon name="Upload" size={14} />
-                                                            Выбрать MP3
-                                                            <input type="file" accept="audio/*" onChange={(e) => handleFileUpload(key, e)} className="hidden" />
+                                                            Загрузить аудио
+                                                            <input type="file" onChange={(e) => handleFileUpload(key, e)} className="hidden" />
                                                         </label>
                                                     </div>
                                                 </div>
@@ -1078,8 +1196,11 @@
                         
                         {/* ================= ПАНЕЛЬ НАСТРОЙКИ ИГРЫ (SETUP) ================= */}
                         {phase === PHASES.SETUP && (
-                            <div className="max-w-3xl mx-auto w-full space-y-8 pt-6 sm:pt-12 animate-fade-in">
+                            <div className="max-w-3xl mx-auto w-full space-y-8 pt-6 sm:pt-10 animate-fade-in">
                                 <div className="text-center space-y-4 animate-slide-up">
+                                    <div className="flex justify-center">
+                                        <MafiaLogo size={88} className="drop-shadow-[0_0_35px_rgba(99,102,241,0.45)] animate-float" />
+                                    </div>
                                     <div className="inline-flex items-center gap-3 px-5 py-2 rounded-full bg-indigo-500/15 border border-indigo-500/40 text-indigo-300 text-xs font-black tracking-[0.2em] uppercase shadow-[0_0_25px_rgba(99,102,241,0.25)]">
                                         <Icon name="Sparkles" size={14} /> Masterpiece Host Edition
                                     </div>
@@ -1174,7 +1295,7 @@
                         {/* ================= КИНЕМАТОГРАФИЧНАЯ РАЗДАЧА ================= */}
                         {phase === PHASES.DISTRIBUTION && (
                             <div className="fixed inset-0 flex flex-col items-center justify-center z-50 bg-slate-950/95 backdrop-blur-xl">
-                                <Icon name="Database" size={72} className="text-indigo-500 animate-bounce mb-6 drop-shadow-[0_0_30px_rgba(99,102,241,0.8)]" />
+                                <MafiaLogo size={96} className="animate-bounce mb-6 drop-shadow-[0_0_35px_rgba(99,102,241,0.75)]" />
                                 <h2 className="text-4xl sm:text-5xl font-black text-white tracking-widest uppercase animate-pulse text-center px-4">Генерация Матрицы</h2>
                                 <div className="mt-8 flex gap-3">
                                     {[1,2,3,4,5].map(i => (
@@ -1189,9 +1310,7 @@
                             <div className="max-w-5xl mx-auto w-full space-y-6 pt-4 sm:pt-8 animate-fade-in flex-1">
                                 <div className="omni-glass rounded-[2rem] p-6 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-indigo-500/30">
                                     <div className="flex items-center gap-4">
-                                        <div className="p-3.5 rounded-2xl bg-indigo-500/20 border border-indigo-500/40 text-indigo-400">
-                                            <Icon name="UserCheck" size={28} />
-                                        </div>
+                                        <MafiaLogo size={52} className="shrink-0" />
                                         <div>
                                             <h2 className="text-2xl sm:text-3xl font-black text-white uppercase tracking-tight">Регистрация игроков</h2>
                                             <p className="text-xs text-indigo-300 font-bold uppercase tracking-widest">Введите имена и проверьте распределение ролей</p>
@@ -1251,8 +1370,10 @@
                             <div className="space-y-4 mb-6 animate-fade-in">
                                 <div className="omni-glass rounded-[2rem] p-4 sm:p-5 flex flex-col lg:flex-row items-center justify-between gap-4 border-t border-indigo-500/20">
                                     
-                                    {/* Левый блок: Отмена + Независимые переключатели Фоновой музыки, Музыки Ролей и Студии */}
+                                    {/* Левый блок: Логотип + Отмена + Независимые переключатели Фоновой музыки, Музыки Ролей и Студии */}
                                     <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 w-full lg:w-auto">
+                                        <MafiaLogo size={42} className="shrink-0 mr-1 drop-shadow-[0_0_12px_rgba(99,102,241,0.35)]" />
+
                                         <button onClick={undo} disabled={history.length === 0} title="Отменить действие" className={`p-3 rounded-2xl transition ${history.length > 0 ? 'bg-white/10 hover:bg-white/20 text-white border border-white/10' : 'bg-slate-900/50 text-slate-700'}`}>
                                             <Icon name="RotateCcw" size={18} />
                                         </button>
