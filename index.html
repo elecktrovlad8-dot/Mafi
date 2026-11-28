@@ -127,100 +127,40 @@
         const { useState, useEffect, useRef, useMemo } = React;
 
         // ============================================================================
-        // 🎵 БЛОК НАСТРОЙКИ МУЗЫКИ (ВСТАВЬТЕ СЮДА ПУТИ К ВАШИМ АУДИОФАЙЛАМ)
-        // Также вы можете выбрать файлы прямо внутри приложения через кнопку "Аудиотека"!
+        // БЛОК НАСТРОЙКИ МУЗЫКИ (ВСТАВЬТЕ СЮДА ПУТИ К ВАШИМ АУДИОФАЙЛАМ)
+        // Также вы можете выбрать файлы прямо внутри приложения через кнопку "Аудиотека"
         // ============================================================================
         const AUDIO_FILES_CONFIG = {
             // 1. Фоновая музыка (играет на протяжении всей игры, зациклена)
             BACKGROUND: {
                 title: 'Фоновая атмосфера (Постоянная)',
-                src: 'music/background.mp3', // <-- Замените на путь к вашему файлу фоновой музыки
+                src: 'music/background.mp3',
             },
             // 2. Музыка выходов ролей ночью (включается автоматически на ходе роли)
             BEAUTY: {
                 title: 'Тема Красотки',
-                src: 'music/beauty.mp3',     // <-- Замените на путь к музыке Красотки
+                src: 'music/beauty.mp3',
             },
             MAFIA_GROUP: {
                 title: 'Тема Мафии',
-                src: 'music/mafia.mp3',      // <-- Замените на путь к музыке Мафии
+                src: 'music/mafia.mp3',
             },
             MANIAC: {
                 title: 'Тема Маньяка',
-                src: 'music/maniac.mp3',     // <-- Замените на путь к музыке Маньяка
+                src: 'music/maniac.mp3',
             },
             DOCTOR: {
                 title: 'Тема Доктора',
-                src: 'music/doctor.mp3',     // <-- Замените на путь к музыке Доктора
+                src: 'music/doctor.mp3',
             },
             SHERIFF: {
                 title: 'Тема Шерифа',
-                src: 'music/sheriff.mp3',    // <-- Замените на путь к музыке Шерифа
+                src: 'music/sheriff.mp3',
             },
             DON: {
                 title: 'Тема Дона',
-                src: 'music/don.mp3',        // <-- Замените на путь к музыке Дона
+                src: 'music/don.mp3',
             }
-        };
-
-        // Синтезатор интерфейсных звуков (SFX)
-        const playOmniSound = (type) => {
-            try {
-                const ctx = new (window.AudioContext || window.webkitAudioContext)();
-                const now = ctx.currentTime;
-                
-                const createOsc = (freq, vStart, vEnd, dur, wave='sine') => {
-                    const osc = ctx.createOscillator();
-                    const gain = ctx.createGain();
-                    osc.type = wave;
-                    osc.frequency.setValueAtTime(freq, now);
-                    gain.gain.setValueAtTime(vStart, now);
-                    gain.gain.exponentialRampToValueAtTime(vEnd, now + dur);
-                    osc.connect(gain);
-                    gain.connect(ctx.destination);
-                    osc.start(now);
-                    osc.stop(now + dur);
-                };
-
-                switch (type) {
-                    case 'hologram':
-                        createOsc(880, 0.06, 0.001, 0.14, 'sine');
-                        createOsc(1760, 0.03, 0.001, 0.18, 'sine');
-                        break;
-                    case 'select':
-                    case 'click':
-                        createOsc(460, 0.04, 0.001, 0.08, 'triangle');
-                        break;
-                    case 'flip':
-                        createOsc(320, 0.07, 0.001, 0.25, 'triangle');
-                        createOsc(640, 0.04, 0.001, 0.3, 'sine');
-                        break;
-                    case 'danger':
-                    case 'no':
-                        createOsc(110, 0.12, 0.001, 0.35, 'sawtooth');
-                        createOsc(55, 0.12, 0.001, 0.45, 'square');
-                        break;
-                    case 'success':
-                    case 'yes':
-                        createOsc(587.33, 0.08, 0.001, 0.25, 'sine');
-                        setTimeout(() => createOsc(880, 0.09, 0.001, 0.35, 'sine'), 90);
-                        break;
-                    case 'night_start':
-                        createOsc(160, 0.08, 0.001, 2.2, 'sine');
-                        createOsc(80, 0.08, 0.001, 2.8, 'triangle');
-                        break;
-                    case 'distribute':
-                        for(let i = 0; i < 7; i++) {
-                            setTimeout(() => createOsc(650 + (i * 110), 0.03, 0.001, 0.09, 'sine'), i * 100);
-                        }
-                        break;
-                    case 'victory':
-                        [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => {
-                            setTimeout(() => createOsc(f, 0.09, 0.001, 0.55, 'sine'), i * 160);
-                        });
-                        break;
-                }
-            } catch(e) {}
         };
 
         const haptic = (intensity = 'light') => {
@@ -317,18 +257,18 @@
             const [hideRolesInSetup, setHideRolesInSetup] = useState(false);
             
             // Временная анимация выбора ночью (YES, NO, BLOCKED, SELECTED)
-            const [nightAnim, setNightAnim] = useState(null); 
+            const [nightAnim, setNightAnim] = useState(null);
+            const nightAnimTimerRef = useRef(null);
+            const distributionTimerRef = useRef(null);
             
-            // ================= АУДИО СИСТЕМА (ФОН + РОЛИ + SFX) =================
+            // ================= АУДИО СИСТЕМА (ТОЛЬКО ФОН + РОЛИ) =================
             const [tracks, setTracks] = useState(AUDIO_FILES_CONFIG);
             const [bgMusicEnabled, setBgMusicEnabled] = useState(true);
             const [roleMusicEnabled, setRoleMusicEnabled] = useState(true);
-            const [sfxEnabled, setSfxEnabled] = useState(true);
             
             const [bgVolume, setBgVolume] = useState(0.35);
             const [roleVolume, setRoleVolume] = useState(0.85);
             const [showAudioStudio, setShowAudioStudio] = useState(false);
-            const [activeRoleTrackKey, setActiveRoleTrackKey] = useState(null);
             const [previewTrackKey, setPreviewTrackKey] = useState(null);
 
             const bgAudioRef = useRef(null);
@@ -344,9 +284,7 @@
             
             const [history, setHistory] = useState([]);
 
-            const triggerSound = (type) => { if (sfxEnabled) playOmniSound(type); };
-
-            // Инициализация аудио-объектов
+            // Инициализация аудио-объектов и очистка таймеров при размонтировании
             useEffect(() => {
                 bgAudioRef.current = new Audio();
                 bgAudioRef.current.loop = true;
@@ -356,10 +294,49 @@
                 return () => {
                     bgAudioRef.current?.pause();
                     roleAudioRef.current?.pause();
+                    clearTimeout(nightAnimTimerRef.current);
+                    clearTimeout(distributionTimerRef.current);
+                    clearTimeout(timerRef.current);
                 };
             }, []);
 
-            // Управление Фоновой Музыкой + Auto-Ducking (приглушение фона, когда играет музыка роли)
+            // Разблокировка автозапуска фоновой музыки при первом взаимодействии с экраном
+            useEffect(() => {
+                const unlockBgAudio = () => {
+                    const bgAudio = bgAudioRef.current;
+                    if (bgMusicEnabled && bgAudio && bgAudio.paused && tracks.BACKGROUND?.src) {
+                        bgAudio.play().catch(() => {});
+                    }
+                };
+                window.addEventListener('pointerdown', unlockBgAudio, { once: true });
+                return () => window.removeEventListener('pointerdown', unlockBgAudio);
+            }, [bgMusicEnabled, tracks.BACKGROUND]);
+
+            // Ночной порядок: включаем ВСЕ роли, участвующие в партии (даже если игрок уже убит)
+            const nightOrder = useMemo(() => {
+                const order = [];
+                const buildRoleStep = (roleKey, matchRoles, action, desc, color) => {
+                    const holders = players.filter(p => matchRoles.includes(p.role));
+                    if (holders.length === 0) return;
+                    const isDead = !holders.some(p => p.isAlive);
+                    const holderNames = holders.map(p => `#${p.id} ${p.name}`).join(', ');
+                    order.push({ role: roleKey, action, desc, color, isDead, holderNames });
+                };
+
+                buildRoleStep('BEAUTY', ['BEAUTY'], 'Просыпается Красотка', 'Блокирует способность игрока (алиби не дает)', 'fuchsia');
+                buildRoleStep('MAFIA_GROUP', ['MAFIA', 'DON'], 'Охота Мафии', 'Единый выстрел клана', 'rose');
+                buildRoleStep('MANIAC', ['MANIAC'], 'Просыпается Маньяк', 'Одиночный выстрел в ночи', 'orange');
+                buildRoleStep('DOCTOR', ['DOCTOR'], 'Дежурство Доктора', 'Спасение от смертельного ранения', 'emerald');
+                buildRoleStep('SHERIFF', ['SHERIFF'], 'Проверка Шерифа', 'Поиск представителей мафии', 'amber');
+                buildRoleStep('DON', ['DON'], 'Проверка Дона', 'Поиск Шерифа города', 'red');
+
+                return order;
+            }, [players]);
+
+            const currentNightStep = phase === PHASES.NIGHT ? (nightOrder[nightStep] || null) : null;
+            const currentNightRoleKey = currentNightStep ? currentNightStep.role : null;
+
+            // 1. Источник и воспроизведение Фоновой Музыки
             useEffect(() => {
                 const bgAudio = bgAudioRef.current;
                 if (!bgAudio) return;
@@ -370,56 +347,46 @@
                     bgAudio.setAttribute('data-src', currentSrc);
                 }
 
-                // Если ночью играет музыка роли, приглушаем фоновую музыку в 3 раза
-                const isRolePlayingNow = (phase === PHASES.NIGHT && roleMusicEnabled) || previewTrackKey;
-                bgAudio.volume = isRolePlayingNow ? Math.max(0.05, bgVolume * 0.25) : bgVolume;
-
                 if (bgMusicEnabled && currentSrc) {
                     bgAudio.play().catch(() => {});
                 } else {
                     bgAudio.pause();
                 }
-            }, [bgMusicEnabled, bgVolume, tracks.BACKGROUND, phase, roleMusicEnabled, previewTrackKey]);
+            }, [bgMusicEnabled, tracks.BACKGROUND]);
 
-            // Управление Музыкой Ролей ночью
-            const getActiveNightRoles = () => {
-                const active = [];
-                const hasAlive = (roleId) => players.some(p => p.role === roleId && p.isAlive);
-                
-                if (hasAlive('BEAUTY')) active.push({ role: 'BEAUTY', action: 'Просыпается Красотка', desc: 'Блокирует способность игрока (алиби не дает)', color: 'fuchsia' });
-                if (hasAlive('MAFIA') || hasAlive('DON')) active.push({ role: 'MAFIA_GROUP', action: 'Охота Мафии', desc: 'Единый выстрел клана', color: 'rose' });
-                if (hasAlive('MANIAC')) active.push({ role: 'MANIAC', action: 'Просыпается Маньяк', desc: 'Одиночный выстрел в ночи', color: 'orange' });
-                if (hasAlive('DOCTOR')) active.push({ role: 'DOCTOR', action: 'Дежурство Доктора', desc: 'Спасение от смертельного ранения', color: 'emerald' });
-                if (hasAlive('SHERIFF')) active.push({ role: 'SHERIFF', action: 'Проверка Шерифа', desc: 'Поиск представителей мафии', color: 'amber' });
-                if (hasAlive('DON')) active.push({ role: 'DON', action: 'Проверка Дона', desc: 'Поиск Шерифа города', color: 'red' });
-                return active;
-            };
+            // 2. Громкость и Auto-Ducking Фоновой Музыки (отдельно, чтобы не сбивать трек)
+            useEffect(() => {
+                const bgAudio = bgAudioRef.current;
+                if (!bgAudio) return;
+                const isRolePlayingNow = (phase === PHASES.NIGHT && roleMusicEnabled && !!currentNightRoleKey) || !!previewTrackKey;
+                bgAudio.volume = isRolePlayingNow ? Math.max(0.05, bgVolume * 0.25) : bgVolume;
+            }, [bgVolume, phase, roleMusicEnabled, currentNightRoleKey, previewTrackKey]);
 
-            const nightOrder = getActiveNightRoles();
+            // 3. Громкость Музыки Ролей (отдельно, чтобы регулировка ползунка не перезапускала трек)
+            useEffect(() => {
+                if (roleAudioRef.current) {
+                    roleAudioRef.current.volume = roleVolume;
+                }
+            }, [roleVolume]);
 
+            // 4. Воспроизведение Музыки Ролей ночью (включая ходы выбывших ролей) и предпросмотр
             useEffect(() => {
                 const roleAudio = roleAudioRef.current;
                 if (!roleAudio) return;
 
-                roleAudio.volume = roleVolume;
-
-                // Если включено прослушивание в Аудио-Студии
                 if (previewTrackKey && tracks[previewTrackKey]?.src) {
-                    if (roleAudio.getAttribute('data-src') !== tracks[previewTrackKey].src) {
-                        roleAudio.src = tracks[previewTrackKey].src;
-                        roleAudio.setAttribute('data-src', tracks[previewTrackKey].src);
+                    const previewSrc = tracks[previewTrackKey].src;
+                    if (roleAudio.getAttribute('data-src') !== previewSrc) {
+                        roleAudio.src = previewSrc;
+                        roleAudio.setAttribute('data-src', previewSrc);
                     }
+                    roleAudio.currentTime = 0;
                     roleAudio.play().catch(() => {});
-                    setActiveRoleTrackKey(previewTrackKey);
                     return;
                 }
 
-                // Если идет НОЧЬ и музыка ролей ВКЛЮЧЕНА
-                if (phase === PHASES.NIGHT && roleMusicEnabled && nightOrder.length > 0 && nightOrder[nightStep]) {
-                    const roleKey = nightOrder[nightStep].role;
-                    const trackSrc = tracks[roleKey]?.src;
-                    setActiveRoleTrackKey(roleKey);
-
+                if (phase === PHASES.NIGHT && roleMusicEnabled && currentNightRoleKey) {
+                    const trackSrc = tracks[currentNightRoleKey]?.src;
                     if (trackSrc) {
                         if (roleAudio.getAttribute('data-src') !== trackSrc) {
                             roleAudio.src = trackSrc;
@@ -432,25 +399,29 @@
                     }
                 } else {
                     roleAudio.pause();
-                    setActiveRoleTrackKey(null);
                 }
-            }, [phase, nightStep, roleMusicEnabled, roleVolume, tracks, previewTrackKey, players]);
+            }, [phase, currentNightRoleKey, roleMusicEnabled, tracks, previewTrackKey]);
 
             // Загрузка пользовательского аудиофайла прямо в браузере
             const handleFileUpload = (trackKey, event) => {
                 const file = event.target.files?.[0];
                 if (!file) return;
                 const objectUrl = URL.createObjectURL(file);
-                setTracks(prev => ({
-                    ...prev,
-                    [trackKey]: {
-                        ...prev[trackKey],
-                        src: objectUrl,
-                        fileName: file.name
+                setTracks(prev => {
+                    const oldSrc = prev[trackKey]?.src;
+                    if (oldSrc && oldSrc.startsWith('blob:')) {
+                        URL.revokeObjectURL(oldSrc);
                     }
-                }));
+                    return {
+                        ...prev,
+                        [trackKey]: {
+                            ...prev[trackKey],
+                            src: objectUrl,
+                            fileName: file.name
+                        }
+                    };
+                });
                 haptic('medium');
-                triggerSound('success');
             };
 
             const logEvent = (text, type = 'info') => {
@@ -466,7 +437,11 @@
             const undo = () => {
                 if (history.length === 0) return;
                 haptic('medium');
-                triggerSound('select');
+                clearTimeout(nightAnimTimerRef.current);
+                setNightAnim(null);
+                setIsTimerRunning(false);
+                setSpeakerId(null);
+
                 const s = JSON.parse(history[history.length - 1]);
                 setPhase(s.phase); setDayCount(s.dayCount); setPlayers(s.players);
                 setNominations(s.nominations); setVotes(s.votes); setNightActions(s.nightActions);
@@ -477,25 +452,30 @@
             const stats = useMemo(() => {
                 const alive = players.filter(p => p.isAlive);
                 const mafia = alive.filter(p => p.role === 'MAFIA' || p.role === 'DON').length;
-                const city = alive.length - mafia;
-                return { alive: alive.length, mafia, city, total: players.length };
+                const maniac = alive.filter(p => p.role === 'MANIAC').length;
+                const city = alive.length - mafia - maniac;
+                return { alive: alive.length, mafia, maniac, city, total: players.length };
             }, [players]);
 
             const checkWin = (currentPlayers) => {
                 const alive = currentPlayers.filter(p => p.isAlive);
                 if (alive.length === 0) return 'Ничья (Все мертвы)';
+
                 const mafia = alive.filter(p => p.role === 'MAFIA' || p.role === 'DON').length;
-                const city = alive.length - mafia;
-                if (mafia === 0) return 'Победа Мирных';
-                if (mafia >= city) return 'Победа Мафии';
+                const maniac = alive.filter(p => p.role === 'MANIAC').length;
+                const city = alive.length - mafia - maniac;
+
+                if (mafia === 0 && maniac === 0) return 'Победа Мирных';
+                if (maniac > 0 && mafia === 0 && city <= 1) return 'Победа Маньяка';
+                if (mafia > 0 && maniac === 0 && mafia >= city) return 'Победа Мафии';
+                if (mafia > 0 && maniac > 0 && mafia > city + maniac) return 'Победа Мафии';
                 return null;
             };
 
             const autoBalance = () => {
                 haptic('medium');
-                triggerSound('hologram');
                 const total = Math.max(5, totalPlayers);
-                const mafiaCount = Math.floor(total / 3);
+                const mafiaTotal = Math.max(1, Math.floor(total / 3));
                 
                 const don = deck.DON > 0 ? 1 : 0;
                 const sheriff = deck.SHERIFF > 0 ? 1 : 0;
@@ -503,7 +483,7 @@
                 const maniac = deck.MANIAC > 0 ? 1 : 0;
                 const beauty = deck.BEAUTY > 0 ? 1 : 0;
                 
-                const mafia = Math.max(1, mafiaCount - don);
+                const mafia = don > 0 ? Math.max(0, mafiaTotal - 1) : mafiaTotal;
                 const citizens = Math.max(1, total - (mafia + don + sheriff + doctor + maniac + beauty));
                 
                 setDeck({ MAFIA: mafia, CITIZEN: citizens, DON: don, SHERIFF: sheriff, DOCTOR: doctor, MANIAC: maniac, BEAUTY: beauty });
@@ -535,20 +515,28 @@
             const startGame = () => {
                 if (totalPlayers < 3) return;
                 haptic('distribute');
-                triggerSound('distribute');
                 
-                // Разблокируем аудиоконтекст браузера при первом клике
                 if (bgMusicEnabled && bgAudioRef.current && tracks.BACKGROUND?.src) {
                     bgAudioRef.current.play().catch(() => {});
                 }
 
+                clearTimeout(distributionTimerRef.current);
                 setPlayers(buildShuffledPlayers());
                 setPhase(PHASES.DISTRIBUTION);
                 setHistory([]);
                 setGameLog([]);
+                setNominations([]);
+                setVotes({});
+                setNightActions({});
+                setNightStep(0);
+                setBriefingData(null);
+                setWinner(null);
+                setSpeakerId(null);
+                setIsTimerRunning(false);
+                setTimeLeft(0);
                 logEvent('Генерация ролей завершена. Матрица загружена.', 'system');
 
-                setTimeout(() => {
+                distributionTimerRef.current = setTimeout(() => {
                     setPhase(PHASES.NAME_SETUP);
                     haptic('medium');
                 }, 2600);
@@ -556,7 +544,6 @@
 
             const reshuffleRolesInSetup = () => {
                 haptic('distribute');
-                triggerSound('distribute');
                 const currentNames = players.map(p => p.name);
                 setPlayers(buildShuffledPlayers(currentNames));
             };
@@ -566,7 +553,6 @@
                 setPhase(PHASES.DAY);
                 setDayCount(1);
                 setWinner(null);
-                triggerSound('night_start');
                 logEvent('День 1. Город просыпается.', 'info');
             };
 
@@ -576,7 +562,6 @@
 
             const addFoul = (id) => {
                 haptic('light');
-                triggerSound('select');
                 setPlayers(prev => prev.map(p => {
                     if (p.id !== id) return p;
                     const nextFouls = (p.fouls + 1) % 5;
@@ -592,10 +577,19 @@
             const cyclePlayerStatus = (id) => {
                 saveToHistory();
                 haptic('heavy');
-                triggerSound('danger');
                 setPlayers(prev => prev.map(p => {
                     if (p.id !== id) return p;
                     const nextAlive = !p.isAlive;
+                    if (!nextAlive) {
+                        setNominations(noms => noms.filter(nId => nId !== id));
+                        setSpeakerId(curr => {
+                            if (curr === id) {
+                                setIsTimerRunning(false);
+                                return null;
+                            }
+                            return curr;
+                        });
+                    }
                     logEvent(`${p.name} (#${p.id}) статус изменен: ${nextAlive ? 'В игре' : 'Покинул стол'}`, nextAlive ? 'success' : 'danger');
                     return { ...p, isAlive: nextAlive, isExposed: !nextAlive ? true : p.isExposed };
                 }));
@@ -606,7 +600,6 @@
                     timerRef.current = setTimeout(() => {
                         setTimeLeft(prev => {
                             if (prev <= 10 && prev > 1) {
-                                triggerSound('select');
                                 haptic('light');
                             }
                             return prev - 1;
@@ -615,14 +608,12 @@
                 } else if (timeLeft === 0 && isTimerRunning) {
                     setIsTimerRunning(false);
                     haptic('heavy');
-                    triggerSound('danger');
                 }
                 return () => clearTimeout(timerRef.current);
             }, [timeLeft, isTimerRunning]);
 
             const startTimer = (secs, spkId = null) => {
                 haptic('light');
-                triggerSound('hologram');
                 maxTimeRef.current = secs;
                 setTimeLeft(secs);
                 setIsTimerRunning(true);
@@ -631,7 +622,6 @@
 
             const toggleSpeaker = (id) => {
                 haptic('light');
-                triggerSound('select');
                 if (speakerId === id) {
                     setSpeakerId(null);
                     setIsTimerRunning(false);
@@ -654,7 +644,6 @@
 
             const toggleNomination = (playerId) => {
                 haptic('medium');
-                triggerSound('select');
                 setNominations(prev => {
                     if (prev.includes(playerId)) return prev.filter(id => id !== playerId);
                     const p = players.find(x => x.id === playerId);
@@ -666,15 +655,16 @@
             const endDay = () => {
                 saveToHistory();
                 haptic('medium');
-                triggerSound('select');
                 setSpeakerId(null);
                 setIsTimerRunning(false);
-                if (nominations.length > 0) {
+                const aliveNominations = nominations.filter(id => players.some(p => p.id === id && p.isAlive));
+                if (aliveNominations.length > 0) {
+                    setNominations(aliveNominations);
                     setPhase(PHASES.VOTING);
                     const initialVotes = {};
-                    nominations.forEach(id => initialVotes[id] = 0);
+                    aliveNominations.forEach(id => initialVotes[id] = 0);
                     setVotes(initialVotes);
-                    logEvent(`Начало голосования. Кандидатов: ${nominations.length}`, 'system');
+                    logEvent(`Начало голосования. Кандидатов: ${aliveNominations.length}`, 'system');
                 } else {
                     logEvent('Кандидатур нет. Город уходит в ночь.', 'night');
                     startNight();
@@ -683,7 +673,6 @@
 
             const addVote = (playerId, delta) => {
                 haptic('light');
-                triggerSound('select');
                 const aliveCount = stats.alive;
                 const currentTotal = Object.values(votes).reduce((a, b) => a + b, 0);
                 
@@ -697,8 +686,8 @@
             const calculateVoting = () => {
                 saveToHistory();
                 haptic('pulse');
-                triggerSound('danger');
-                const maxVotes = Math.max(...Object.values(votes));
+                const voteValues = Object.values(votes);
+                const maxVotes = voteValues.length > 0 ? Math.max(...voteValues) : 0;
                 const leaders = Object.keys(votes).filter(id => votes[id] === maxVotes).map(Number);
 
                 if (leaders.length === 1 && maxVotes > 0) {
@@ -711,7 +700,6 @@
                     const win = checkWin(newPlayers);
                     if (win) {
                         setWinner(win);
-                        triggerSound('victory');
                         logEvent(win, 'success');
                         setPhase(PHASES.GAME_OVER);
                     } else {
@@ -731,32 +719,41 @@
             };
 
             const startNight = () => {
+                clearTimeout(nightAnimTimerRef.current);
+                setNightAnim(null);
                 setPhase(PHASES.NIGHT);
                 setNightActions({});
                 setNightStep(0);
                 setNominations([]);
-                triggerSound('night_start');
                 logEvent(`Наступает Ночь ${dayCount}`, 'night');
             };
 
             // ================= НОЧНОЙ ВЫБОР И ПРОВЕРКИ =================
             const handleNightAction = (targetId) => {
-                if (nightAnim) return; // Защита от двойного нажатия во время анимации
-                
+                if (nightAnim) return;
+                const step = nightOrder[nightStep];
+                if (!step) return;
+
                 haptic('medium');
+
+                // Если роль уже выбыла — действие не фиксируется, просто переходим дальше после имитации хода
+                if (step.isDead) {
+                    proceedNextNightStep(nightActions);
+                    return;
+                }
                 
-                const currentRoleKey = nightOrder[nightStep].role;
+                const currentRoleKey = step.role;
                 const newActions = { ...nightActions, [currentRoleKey]: targetId };
                 
-                // Пропуск хода
+                // Пропуск хода живой роли
                 if (!targetId) {
-                    triggerSound('select');
                     proceedNextNightStep(newActions);
                     return;
                 }
 
                 const actor = players.find(p => p.role === currentRoleKey && p.isAlive);
                 const targetPlayer = players.find(p => p.id === targetId);
+                if (!targetPlayer) return;
 
                 // Если действует Шериф или Дон -> показываем результат проверки или БЛОК
                 if (currentRoleKey === 'SHERIFF' || currentRoleKey === 'DON') {
@@ -765,7 +762,6 @@
                     let resultStatus = '';
                     if (isBlocked) {
                         resultStatus = 'BLOCKED';
-                        triggerSound('danger');
                         haptic('heavy');
                     } else {
                         if (currentRoleKey === 'SHERIFF') {
@@ -773,22 +769,22 @@
                         } else {
                             resultStatus = (targetPlayer.role === 'SHERIFF') ? 'YES' : 'NO';
                         }
-                        triggerSound(resultStatus === 'YES' ? 'yes' : 'no');
                     }
                     
                     setNightAnim({ targetId, status: resultStatus });
                     
-                    setTimeout(() => {
+                    clearTimeout(nightAnimTimerRef.current);
+                    nightAnimTimerRef.current = setTimeout(() => {
                         setNightAnim(null);
                         proceedNextNightStep(newActions);
                     }, 2200);
                     
                 } else {
-                    // Для Красотки, Мафии, Маньяка, Доктора -> быстрая вспышка подтверждения и сброс кнопки
-                    triggerSound('select');
+                    // Для Красотки, Мафии, Маньяка, Доктора -> быстрая вспышка подтверждения
                     setNightAnim({ targetId, status: 'SELECTED' });
                     
-                    setTimeout(() => {
+                    clearTimeout(nightAnimTimerRef.current);
+                    nightAnimTimerRef.current = setTimeout(() => {
                         setNightAnim(null);
                         proceedNextNightStep(newActions);
                     }, 650);
@@ -801,7 +797,7 @@
                 else finishNight(newActions);
             };
 
-            // ================= ПОДСЧЕТ ИТОГОВ НОЧИ (С НОВОЙ ЛОГИКОЙ КРАСОТКИ) =================
+            // ================= ПОДСЧЕТ ИТОГОВ НОЧИ =================
             const finishNight = (actions) => {
                 saveToHistory();
                 haptic('heavy');
@@ -813,8 +809,8 @@
                 const beautyTargetId = actions['BEAUTY'];
                 const beautyPlayer = players.find(p => p.role === 'BEAUTY' && p.isAlive);
 
-                // 1. Красотка ТОЛЬКО блокирует способность (алиби/лечение НЕ дает!)
-                if (beautyTargetId) {
+                // 1. Красотка ТОЛЬКО блокирует способность (алиби/лечение НЕ дает)
+                if (beautyTargetId && beautyPlayer) {
                     const target = players.find(p => p.id === beautyTargetId);
                     if (target) {
                         if (target.role === 'MAFIA' || target.role === 'DON') blockedRoles.push('MAFIA_GROUP');
@@ -860,7 +856,6 @@
                 // 5. Смерть Красотки при убийстве того, к кому она пришла в дом
                 if (beautyTargetId && beautyPlayer) {
                     if (killed.includes(beautyTargetId) && !killed.includes(beautyPlayer.id)) {
-                        // Если саму Красотку случайно не лечил Доктор в эту же ночь
                         if (!saved.includes(beautyPlayer.id)) {
                             killed.push(beautyPlayer.id);
                             const victimObj = players.find(p => p.id === beautyTargetId);
@@ -905,7 +900,7 @@
                 const killedNames = uniqueKilled.map(id => {
                     const pl = nextPlayers.find(p => p.id === id);
                     return pl ? `#${pl.id} ${pl.name}` : '';
-                });
+                }).filter(Boolean);
 
                 if (killedNames.length > 0) {
                     logEvent(`Убиты ночью: ${killedNames.join(', ')}`, 'danger');
@@ -915,24 +910,22 @@
                 reports.forEach(r => logEvent(r, 'night'));
 
                 const win = checkWin(nextPlayers);
-                if (win) triggerSound('victory');
-                
                 setBriefingData({ killedNames, reports, gameOver: win });
                 setPhase(PHASES.BRIEFING);
             };
 
-            // Проверка для подсказки ведущему: заблокирована ли текущая ночная роль Красоткой
+            // Проверка для подсказки ведущему: заблокирована ли текущая живая ночная роль Красоткой
             const isCurrentNightRoleBlocked = useMemo(() => {
-                if (phase !== PHASES.NIGHT || !nightOrder[nightStep]) return false;
+                if (!currentNightStep || currentNightStep.isDead) return false;
                 const bId = nightActions['BEAUTY'];
                 if (!bId) return false;
                 const bTarget = players.find(p => p.id === bId);
                 if (!bTarget) return false;
-                const curRole = nightOrder[nightStep].role;
+                const curRole = currentNightStep.role;
                 if (curRole === 'MAFIA_GROUP' && (bTarget.role === 'MAFIA' || bTarget.role === 'DON')) return true;
                 if (curRole === bTarget.role) return true;
                 return false;
-            }, [phase, nightStep, nightActions, players]);
+            }, [currentNightStep, nightActions, players]);
 
             return (
                 <div className="min-h-screen pb-40 font-sans relative">
@@ -971,7 +964,7 @@
                                     <div className="grid sm:grid-cols-2 gap-4">
                                         <div className="p-5 rounded-3xl bg-slate-900/80 border border-white/10 space-y-4">
                                             <div className="flex justify-between items-center">
-                                                <span className="font-bold text-sm text-indigo-300 uppercase tracking-wider">🎵 Фоновая музыка</span>
+                                                <span className="font-bold text-sm text-indigo-300 uppercase tracking-wider">Фоновая музыка</span>
                                                 <button onClick={() => setBgMusicEnabled(!bgMusicEnabled)} className={`px-3 py-1 rounded-xl text-xs font-black uppercase transition ${bgMusicEnabled ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'}`}>
                                                     {bgMusicEnabled ? 'ВКЛЮЧЕНА' : 'ВЫКЛЮЧЕНА'}
                                                 </button>
@@ -985,7 +978,7 @@
 
                                         <div className="p-5 rounded-3xl bg-slate-900/80 border border-white/10 space-y-4">
                                             <div className="flex justify-between items-center">
-                                                <span className="font-bold text-sm text-fuchsia-300 uppercase tracking-wider">🎭 Музыка ролей (Ночь)</span>
+                                                <span className="font-bold text-sm text-fuchsia-300 uppercase tracking-wider">Музыка ролей (Ночь)</span>
                                                 <button onClick={() => setRoleMusicEnabled(!roleMusicEnabled)} className={`px-3 py-1 rounded-xl text-xs font-black uppercase transition ${roleMusicEnabled ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'}`}>
                                                     {roleMusicEnabled ? 'ВКЛЮЧЕНА' : 'ВЫКЛЮЧЕНА'}
                                                 </button>
@@ -1119,8 +1112,8 @@
                                         </div>
                                         <div className="flex items-center gap-3">
                                             <div className="flex items-center gap-2 bg-slate-900/80 p-1.5 rounded-2xl border border-white/10">
-                                                <button onClick={() => {haptic(); triggerSound('click'); setDeck(p => ({...p, CITIZEN: Math.max(0, p.CITIZEN - 1)}))}} className="w-12 h-12 rounded-xl bg-white/5 hover:bg-white/20 flex items-center justify-center text-2xl font-bold transition text-slate-300 hover:text-white">-</button>
-                                                <button onClick={() => {haptic(); triggerSound('click'); setDeck(p => ({...p, CITIZEN: p.CITIZEN + 1}))}} className="w-12 h-12 rounded-xl bg-white/5 hover:bg-white/20 flex items-center justify-center text-2xl font-bold transition text-slate-300 hover:text-white">+</button>
+                                                <button onClick={() => {haptic(); setDeck(p => ({...p, CITIZEN: Math.max(0, p.CITIZEN - 1)}))}} className="w-12 h-12 rounded-xl bg-white/5 hover:bg-white/20 flex items-center justify-center text-2xl font-bold transition text-slate-300 hover:text-white">-</button>
+                                                <button onClick={() => {haptic(); setDeck(p => ({...p, CITIZEN: p.CITIZEN + 1}))}} className="w-12 h-12 rounded-xl bg-white/5 hover:bg-white/20 flex items-center justify-center text-2xl font-bold transition text-slate-300 hover:text-white">+</button>
                                             </div>
                                             <button onClick={autoBalance} className="px-5 py-4 rounded-2xl bg-indigo-600/20 hover:bg-indigo-500/40 border border-indigo-500/40 text-indigo-300 font-black transition text-xs uppercase tracking-widest flex items-center gap-2">
                                                 <Icon name="Wand2" size={18} /> Авто-баланс
@@ -1129,7 +1122,7 @@
                                     </div>
 
                                     <div className="relative z-10 grid sm:grid-cols-2 gap-8">
-                                        {/* БАЗОВЫЕ РОЛИ (ТОЛЬКО МАФИЯ И МИРНЫЕ С КНОПКАМИ - / +) */}
+                                        {/* БАЗОВЫЕ РОЛИ */}
                                         <div className="space-y-4">
                                             <div className="text-[11px] font-black text-slate-400 uppercase tracking-[0.2em] flex items-center gap-2">
                                                 <div className="w-2 h-2 rounded-full bg-slate-400"/> Основные составы
@@ -1141,15 +1134,15 @@
                                                         <span className="text-[10px] text-slate-500 uppercase tracking-wider">Количество карт</span>
                                                     </div>
                                                     <div className="flex items-center gap-2">
-                                                        <button onClick={() => {haptic('light'); triggerSound('click'); setDeck(p => ({...p, [rKey]: Math.max(0, p[rKey] - 1)}))}} className="w-10 h-10 rounded-xl bg-white/5 hover:bg-white/20 flex items-center justify-center text-xl font-bold transition text-slate-300 hover:text-white">-</button>
+                                                        <button onClick={() => {haptic('light'); setDeck(p => ({...p, [rKey]: Math.max(0, p[rKey] - 1)}))}} className="w-10 h-10 rounded-xl bg-white/5 hover:bg-white/20 flex items-center justify-center text-xl font-bold transition text-slate-300 hover:text-white">-</button>
                                                         <span className="font-tech font-black text-xl bg-slate-950 w-12 text-center py-2 rounded-xl border border-white/10 text-white">{deck[rKey]}</span>
-                                                        <button onClick={() => {haptic('light'); triggerSound('click'); setDeck(p => ({...p, [rKey]: p[rKey] + 1}))}} className="w-10 h-10 rounded-xl bg-white/5 hover:bg-white/20 flex items-center justify-center text-xl font-bold transition text-slate-300 hover:text-white">+</button>
+                                                        <button onClick={() => {haptic('light'); setDeck(p => ({...p, [rKey]: p[rKey] + 1}))}} className="w-10 h-10 rounded-xl bg-white/5 hover:bg-white/20 flex items-center justify-center text-xl font-bold transition text-slate-300 hover:text-white">+</button>
                                                     </div>
                                                 </div>
                                             ))}
                                         </div>
 
-                                        {/* АКТИВНЫЕ РОЛИ (ВКЛЮЧАЯ ДОНА И ШЕРИФА) */}
+                                        {/* АКТИВНЫЕ РОЛИ */}
                                         <div className="space-y-3">
                                             <div className="text-[11px] font-black text-rose-400 uppercase tracking-[0.2em] flex items-center gap-2">
                                                 <div className="w-2 h-2 rounded-full bg-rose-500 animate-pulse"/> Специальные роли (Вкл / Выкл)
@@ -1157,7 +1150,7 @@
                                             {['DON', 'SHERIFF', 'DOCTOR', 'MANIAC', 'BEAUTY'].map(rKey => (
                                                 <div key={rKey} className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-900/60 border border-white/5">
                                                     <span className={`font-bold text-base ${ROLES[rKey].color}`}>{ROLES[rKey].name}</span>
-                                                    <button onClick={() => {haptic('medium'); triggerSound('hologram'); setDeck(p => ({...p, [rKey]: p[rKey] === 0 ? 1 : 0}))}} 
+                                                    <button onClick={() => {haptic('medium'); setDeck(p => ({...p, [rKey]: p[rKey] === 0 ? 1 : 0}))}} 
                                                         className={`w-14 h-8 rounded-full relative transition-all duration-300 border border-white/10 ${deck[rKey] > 0 ? 'bg-indigo-600 shadow-[0_0_20px_rgba(79,70,229,0.6)]' : 'bg-slate-800'}`}>
                                                         <div className={`absolute top-1 left-1 w-6 h-6 bg-white rounded-full transition-transform duration-300 ${deck[rKey] > 0 ? 'translate-x-6' : ''}`} />
                                                     </button>
@@ -1166,8 +1159,12 @@
                                         </div>
                                     </div>
 
-                                    <button onClick={startGame} className="relative z-10 w-full py-6 rounded-3xl bg-white text-slate-950 font-black text-xl tracking-[0.25em] uppercase transition-all duration-300 transform hover:scale-[1.01] active:scale-[0.98] shadow-[0_0_50px_rgba(255,255,255,0.25)] flex items-center justify-center gap-3">
-                                        <span>Распределить роли</span>
+                                    <button 
+                                        onClick={startGame} 
+                                        disabled={totalPlayers < 3}
+                                        className="relative z-10 w-full py-6 rounded-3xl bg-white text-slate-950 font-black text-xl tracking-[0.25em] uppercase transition-all duration-300 transform hover:scale-[1.01] active:scale-[0.98] shadow-[0_0_50px_rgba(255,255,255,0.25)] flex items-center justify-center gap-3 disabled:opacity-40 disabled:cursor-not-allowed disabled:transform-none"
+                                    >
+                                        <span>{totalPlayers < 3 ? 'Минимум 3 игрока' : 'Распределить роли'}</span>
                                         <Icon name="Play" size={24} />
                                     </button>
                                 </div>
@@ -1249,7 +1246,7 @@
                             </div>
                         )}
 
-                        {/* ================= ВЕРХНИЙ ИГРОВОЙ HUD (С РАЗДЕЛЬНЫМИ КНОПКАМИ МУЗЫКИ) ================= */}
+                        {/* ================= ВЕРХНИЙ ИГРОВОЙ HUD ================= */}
                         {phase !== PHASES.SETUP && phase !== PHASES.DISTRIBUTION && phase !== PHASES.NAME_SETUP && (
                             <div className="space-y-4 mb-6 animate-fade-in">
                                 <div className="omni-glass rounded-[2rem] p-4 sm:p-5 flex flex-col lg:flex-row items-center justify-between gap-4 border-t border-indigo-500/20">
@@ -1260,7 +1257,6 @@
                                             <Icon name="RotateCcw" size={18} />
                                         </button>
 
-                                        {/* Кнопка ВКЛ/ВЫКЛ Фоновой музыки */}
                                         <button 
                                             onClick={() => { haptic('light'); setBgMusicEnabled(!bgMusicEnabled); }} 
                                             className={`px-3.5 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider flex items-center gap-2 transition border ${bgMusicEnabled ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40 shadow-[0_0_15px_rgba(99,102,241,0.2)]' : 'bg-slate-900/60 text-slate-500 border-white/5'}`}
@@ -1269,7 +1265,6 @@
                                             <span>Фон</span>
                                         </button>
 
-                                        {/* Кнопка ВКЛ/ВЫКЛ Музыки ролей */}
                                         <button 
                                             onClick={() => { haptic('light'); setRoleMusicEnabled(!roleMusicEnabled); }} 
                                             className={`px-3.5 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider flex items-center gap-2 transition border ${roleMusicEnabled ? 'bg-fuchsia-500/20 text-fuchsia-300 border-fuchsia-500/40 shadow-[0_0_15px_rgba(217,70,239,0.2)]' : 'bg-slate-900/60 text-slate-500 border-white/5'}`}
@@ -1278,12 +1273,10 @@
                                             <span>Роли</span>
                                         </button>
 
-                                        {/* Кнопка открытия Аудио-Студии */}
                                         <button onClick={() => setShowAudioStudio(true)} title="Открыть Аудиотеку" className="p-3 rounded-2xl bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white border border-white/10 transition">
                                             <Icon name="Headphones" size={18} />
                                         </button>
 
-                                        {/* Кнопка логов */}
                                         <button onClick={() => setShowLog(true)} title="Журнал игры" className="p-3 rounded-2xl bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white border border-white/10 transition">
                                             <Icon name="Terminal" size={18} />
                                         </button>
@@ -1296,18 +1289,23 @@
                                             {phase === PHASES.DAY ? `День ${dayCount}` : phase === PHASES.NIGHT ? `Ночь ${dayCount}` : phase === PHASES.VOTING ? 'Суд города' : phase === PHASES.GAME_OVER ? 'Финал игры' : 'Утренняя сводка'}
                                         </div>
                                         <div className="text-xl sm:text-2xl font-black text-white tracking-wide">
-                                            {phase === PHASES.NIGHT ? nightOrder[nightStep]?.action : phase === PHASES.VOTING ? 'Голосование' : phase === PHASES.DAY ? 'Обсуждение за столом' : phase === PHASES.GAME_OVER ? 'Итоги партии' : 'Брифинг'}
+                                            {phase === PHASES.NIGHT ? currentNightStep?.action : phase === PHASES.VOTING ? 'Голосование' : phase === PHASES.DAY ? 'Обсуждение за столом' : phase === PHASES.GAME_OVER ? 'Итоги партии' : 'Брифинг'}
                                         </div>
                                     </div>
 
-                                    {/* Правый блок: Счетчик живых Сил Города и Мафии */}
-                                    <div className="flex items-center gap-2.5 bg-slate-950 p-2 rounded-2xl border border-white/10 text-sm font-tech w-full lg:w-auto justify-center">
+                                    {/* Правый блок: Счетчик живых сил */}
+                                    <div className="flex flex-wrap items-center gap-2 bg-slate-950 p-2 rounded-2xl border border-white/10 text-sm font-tech w-full lg:w-auto justify-center">
                                         <div className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-400 font-black border border-emerald-500/30">
                                             <Icon name="Shield" size={15}/> Мирные: {stats.city}
                                         </div>
                                         <div className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-rose-500/15 text-rose-400 font-black border border-rose-500/30">
                                             <Icon name="Flame" size={15}/> Мафия: {stats.mafia}
                                         </div>
+                                        {stats.maniac > 0 && (
+                                            <div className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-orange-500/15 text-orange-400 font-black border border-orange-500/30">
+                                                <Icon name="Skull" size={15}/> Маньяк: {stats.maniac}
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
 
@@ -1336,24 +1334,24 @@
                                                     {Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, '0')}
                                                 </div>
                                                 <div className="flex gap-1.5">
-                                                    <button onClick={() => {haptic('light'); triggerSound('click'); setIsTimerRunning(!isTimerRunning)}} className={`p-3 rounded-xl transition ${isTimerRunning ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40' : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'}`}>
+                                                    <button onClick={() => {haptic('light'); setIsTimerRunning(!isTimerRunning)}} className={`p-3 rounded-xl transition ${isTimerRunning ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40' : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'}`}>
                                                         <Icon name={isTimerRunning ? "Pause" : "Play"} size={18} />
                                                     </button>
-                                                    <button onClick={() => {haptic('light'); triggerSound('click'); setIsTimerRunning(false); setTimeLeft(0); setSpeakerId(null);}} className="p-3 rounded-xl bg-rose-500/15 text-rose-400 hover:bg-rose-500/30 transition border border-rose-500/30">
+                                                    <button onClick={() => {haptic('light'); setIsTimerRunning(false); setTimeLeft(0); setSpeakerId(null);}} className="p-3 rounded-xl bg-rose-500/15 text-rose-400 hover:bg-rose-500/30 transition border border-rose-500/30">
                                                         <Icon name="Square" size={18} />
                                                     </button>
                                                 </div>
                                             </div>
                                         </div>
                                         <div className="h-2 w-full bg-slate-950 rounded-full overflow-hidden border border-white/5">
-                                            <div className={`h-full transition-all duration-1000 ease-linear rounded-full ${timeLeft <= 10 ? 'bg-rose-500' : 'bg-indigo-500'}`} style={{ width: `${(timeLeft / maxTimeRef.current) * 100}%` }} />
+                                            <div className={`h-full transition-all duration-1000 ease-linear rounded-full ${timeLeft <= 10 ? 'bg-rose-500' : 'bg-indigo-500'}`} style={{ width: `${Math.min(100, Math.max(0, (timeLeft / (maxTimeRef.current || 1)) * 100))}%` }} />
                                         </div>
                                     </div>
                                 )}
                             </div>
                         )}
 
-                        {/* ================= 3. ДНЕВНАЯ СЕТКА ИГРОКОВ (3D КАРТОЧКИ + ФОЛЫ) ================= */}
+                        {/* ================= 3. ДНЕВНАЯ СЕТКА ИГРОКОВ ================= */}
                         {phase === PHASES.DAY && (
                             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 sm:gap-4 animate-fade-in flex-1">
                                 {players.map(p => (
@@ -1380,7 +1378,7 @@
                                                             <button onClick={() => cyclePlayerStatus(p.id)} title="Убить / Оживить" className="p-2 rounded-xl text-slate-400 hover:bg-white/10 hover:text-rose-400 transition">
                                                                 <Icon name="Skull" size={16} />
                                                             </button>
-                                                            <button onClick={() => {haptic('medium'); triggerSound('flip'); setPlayers(players.map(pl => pl.id === p.id ? {...pl, isExposed: true} : pl))}} title="Посмотреть роль" className="p-2 rounded-xl text-slate-400 hover:bg-white/10 hover:text-indigo-300 transition">
+                                                            <button onClick={() => {haptic('medium'); setPlayers(prev => prev.map(pl => pl.id === p.id ? {...pl, isExposed: true} : pl))}} title="Посмотреть роль" className="p-2 rounded-xl text-slate-400 hover:bg-white/10 hover:text-indigo-300 transition">
                                                                 <Icon name="Eye" size={16} />
                                                             </button>
                                                         </div>
@@ -1426,7 +1424,7 @@
                                             <div className={`card-back flex flex-col justify-between p-4 border-2 ${ROLES[p.role].bg} ${ROLES[p.role].border} backdrop-blur-xl`}>
                                                 <div className="flex justify-between items-center">
                                                     <span className="font-tech text-xs text-white/70 bg-black/40 px-2.5 py-1 rounded-lg border border-white/10">#{p.id.toString().padStart(2, '0')}</span>
-                                                    <button onClick={() => {haptic('light'); triggerSound('flip'); setPlayers(players.map(pl => pl.id === p.id ? {...pl, isExposed: false} : pl))}} className="p-2 rounded-xl text-white/70 hover:text-white bg-black/30">
+                                                    <button onClick={() => {haptic('light'); setPlayers(prev => prev.map(pl => pl.id === p.id ? {...pl, isExposed: false} : pl))}} className="p-2 rounded-xl text-white/70 hover:text-white bg-black/30">
                                                         <Icon name="EyeOff" size={16} />
                                                     </button>
                                                 </div>
@@ -1459,7 +1457,7 @@
                                 </div>
                                 {nominations.map(id => {
                                     const p = players.find(x => x.id === id);
-                                    const votePercentage = stats.alive > 0 ? (votes[id] / stats.alive) * 100 : 0;
+                                    const votePercentage = stats.alive > 0 ? ((votes[id] || 0) / stats.alive) * 100 : 0;
                                     return (
                                         <div key={id} className="p-5 rounded-[2rem] omni-glass relative overflow-hidden border border-white/10">
                                             <div className="absolute top-0 left-0 bottom-0 bg-gradient-to-r from-rose-600/25 to-transparent vote-bar-fill border-r border-rose-500/50" style={{ width: `${votePercentage}%` }} />
@@ -1473,7 +1471,7 @@
                                                 </div>
                                                 <div className="flex items-center justify-between w-full sm:w-auto gap-4 bg-slate-950/80 rounded-2xl p-1.5 border border-white/10">
                                                     <button onClick={() => addVote(id, -1)} className="w-14 h-14 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white transition font-black text-2xl flex items-center justify-center">-</button>
-                                                    <span className="font-tech text-4xl font-black text-rose-500 w-14 text-center">{votes[id]}</span>
+                                                    <span className="font-tech text-4xl font-black text-rose-500 w-14 text-center">{votes[id] || 0}</span>
                                                     <button onClick={() => addVote(id, 1)} className="w-14 h-14 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white transition font-black text-2xl flex items-center justify-center">+</button>
                                                 </div>
                                             </div>
@@ -1483,19 +1481,23 @@
                             </div>
                         )}
 
-                        {/* ================= 5. НОЧНАЯ ФАЗА (ТАЙМЛАЙН, МУЗЫКА РОЛИ И ОТКЛИК КНОПОК) ================= */}
-                        {phase === PHASES.NIGHT && nightOrder.length > 0 && (
+                        {/* ================= 5. НОЧНАЯ ФАЗА (ВСЕ РОЛИ ПАРТИИ + ПОМЕТКА О ВЫБЫВШИХ) ================= */}
+                        {phase === PHASES.NIGHT && currentNightStep && (
                             <div className="max-w-5xl mx-auto w-full animate-fade-in pt-2 flex-1">
                                 
                                 {/* Таймлайн шагов ночи + Индикатор играющего трека роли */}
                                 <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mb-8 bg-slate-950/70 p-3.5 rounded-3xl border border-white/10">
                                     <div className="flex items-center gap-2 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0">
                                         {nightOrder.map((step, idx) => (
-                                            <div key={step.role} className={`px-3.5 py-1.5 rounded-xl text-[11px] font-black uppercase tracking-wider whitespace-nowrap transition-all ${
-                                                idx === nightStep ? 'bg-indigo-600 text-white shadow-[0_0_20px_rgba(99,102,241,0.5)]' :
-                                                idx < nightStep ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-white/5 text-slate-500'
+                                            <div key={step.role} className={`px-3.5 py-1.5 rounded-xl text-[11px] font-black uppercase tracking-wider whitespace-nowrap transition-all flex items-center gap-1.5 ${
+                                                idx === nightStep
+                                                    ? (step.isDead ? 'bg-rose-600/80 text-white shadow-[0_0_20px_rgba(225,29,72,0.45)]' : 'bg-indigo-600 text-white shadow-[0_0_20px_rgba(99,102,241,0.5)]')
+                                                    : idx < nightStep
+                                                        ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                                                        : 'bg-white/5 text-slate-500'
                                             }`}>
-                                                {idx + 1}. {step.role === 'MAFIA_GROUP' ? 'Мафия' : ROLES[step.role]?.name}
+                                                <span>{idx + 1}. {step.role === 'MAFIA_GROUP' ? 'Мафия' : ROLES[step.role]?.name}</span>
+                                                {step.isDead && <Icon name="Skull" size={12} className="opacity-80" />}
                                             </div>
                                         ))}
                                     </div>
@@ -1510,16 +1512,24 @@
                                             </div>
                                         ) : <Icon name="VolumeX" size={14} className="text-slate-500" />}
                                         <span className="text-[11px] font-bold text-fuchsia-200 truncate max-w-[200px]">
-                                            {roleMusicEnabled ? (tracks[nightOrder[nightStep].role]?.title || 'Музыка роли активна') : 'Музыка ролей выкл.'}
+                                            {roleMusicEnabled ? (tracks[currentNightStep.role]?.title || 'Музыка роли активна') : 'Музыка ролей выкл.'}
                                         </span>
                                     </div>
                                 </div>
 
                                 <div className="text-center mb-10 space-y-3">
-                                    <h2 className="text-4xl sm:text-6xl font-black text-white tracking-tight">{nightOrder[nightStep].action}</h2>
-                                    <p className="text-indigo-300 font-bold tracking-[0.18em] uppercase text-xs">{nightOrder[nightStep].desc}</p>
+                                    <h2 className="text-4xl sm:text-6xl font-black text-white tracking-tight">{currentNightStep.action}</h2>
+                                    <p className="text-indigo-300 font-bold tracking-[0.18em] uppercase text-xs">{currentNightStep.desc}</p>
                                     
-                                    {/* Предупреждение ведущему, если роль уже заблокирована Красоткой */}
+                                    {/* Пометка ведущему, если игрока с этой ролью уже нет в игре */}
+                                    {currentNightStep.isDead && (
+                                        <div className="inline-flex items-center gap-2.5 px-6 py-3 rounded-2xl bg-rose-500/20 border-2 border-rose-500/60 text-rose-200 text-xs sm:text-sm font-black uppercase tracking-wider shadow-[0_0_30px_rgba(225,29,72,0.3)]">
+                                            <Icon name="Skull" size={18} className="text-rose-400 shrink-0" />
+                                            <span>Этой роли нет в игре (выбыл: {currentNightStep.holderNames}) — выдержите паузу</span>
+                                        </div>
+                                    )}
+
+                                    {/* Предупреждение ведущему, если живая роль заблокирована Красоткой */}
                                     {isCurrentNightRoleBlocked && (
                                         <div className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-amber-500/20 border border-amber-500/50 text-amber-300 text-xs font-black uppercase tracking-wider animate-pulse">
                                             <Icon name="Lock" size={15} /> Внимание ведущему: эта роль заблокирована Красоткой!
@@ -1527,8 +1537,8 @@
                                     )}
                                 </div>
 
-                                {/* Сетка выбора игроков ночью (с авто-сбросом кнопки и пальцем Вверх/Вниз/Блок) */}
-                                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+                                {/* Сетка выбора игроков ночью */}
+                                <div className={`grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 transition-opacity ${currentNightStep.isDead ? 'opacity-35 pointer-events-none select-none' : ''}`}>
                                     {players.filter(p => p.isAlive).map(p => {
                                         const isAnimating = nightAnim && nightAnim.targetId === p.id;
                                         let cardStyle = 'omni-glass border-white/10 omni-card-hover';
@@ -1570,16 +1580,15 @@
                                             <button 
                                                 key={`${nightStep}-${p.id}`} 
                                                 onClick={() => handleNightAction(p.id)} 
-                                                disabled={!!nightAnim} 
+                                                disabled={!!nightAnim || currentNightStep.isDead} 
                                                 className={`p-5 rounded-[2rem] border text-left transition-all duration-300 relative overflow-hidden ${cardStyle}`}
                                             >
                                                 <div className="flex justify-between items-center mb-3 relative z-10">
                                                     <span className="font-tech text-xs font-black text-slate-200 bg-slate-950/90 px-3 py-1 rounded-xl border border-white/10">
                                                         #{p.id.toString().padStart(2, '0')}
                                                     </span>
-                                                    {/* Если проверяющий в блоке, скрываем роль на карточке в момент клика, чтобы не сбивать ведущего */}
                                                     <span className={`text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-lg border ${
-                                                        isAnimating ? 'bg-black/40 text-white border-white/20' : `${ROLES[p.role].bg} ${ROLES[p.role].color}${ROLES[p.role].border}`
+                                                        isAnimating ? 'bg-black/40 text-white border-white/20' : `${ROLES[p.role].bg} ${ROLES[p.role].color} ${ROLES[p.role].border}`
                                                     }`}>
                                                         {isAnimating && nightAnim.status === 'BLOCKED' ? 'СКРЫТО БЛОКОМ' : ROLES[p.role].name}
                                                     </span>
@@ -1593,7 +1602,7 @@
                             </div>
                         )}
 
-                        {/* ЕСЛИ НОЧЬЮ НЕТ АКТИВНЫХ РОЛЕЙ */}
+                        {/* ЕСЛИ НОЧЬЮ НЕТ НИ ОДНОЙ РОЛИ В КОЛОДЕ */}
                         {phase === PHASES.NIGHT && nightOrder.length === 0 && (
                             <div className="flex flex-col items-center justify-center flex-1 animate-slide-up py-16">
                                 <Icon name="AlertCircle" size={96} className="text-indigo-400 mb-6" />
@@ -1649,13 +1658,19 @@
                         {phase === PHASES.GAME_OVER && (
                             <div className="max-w-4xl mx-auto w-full flex flex-col items-center justify-center animate-fade-in pt-10 flex-1 text-center">
                                 <div className="relative mb-10 animate-float">
-                                    <div className={`p-10 rounded-[3rem] omni-glass border ${winner === 'Победа Мафии' ? 'border-rose-500/60 text-rose-500' : 'border-emerald-500/60 text-emerald-500'}`}>
+                                    <div className={`p-10 rounded-[3rem] omni-glass border ${
+                                        winner === 'Победа Мафии' ? 'border-rose-500/60 text-rose-500' :
+                                        winner === 'Победа Маньяка' ? 'border-orange-500/60 text-orange-400' :
+                                        winner === 'Победа Мирных' ? 'border-emerald-500/60 text-emerald-500' : 'border-slate-500/60 text-slate-300'
+                                    }`}>
                                         <Icon name="Trophy" size={110} />
                                     </div>
                                 </div>
                                 
                                 <h1 className={`text-5xl sm:text-7xl font-black mb-12 uppercase tracking-tight ${
-                                    winner === 'Победа Мафии' ? 'text-rose-400' : winner === 'Победа Мирных' ? 'text-emerald-400' : 'text-white'
+                                    winner === 'Победа Мафии' ? 'text-rose-400' :
+                                    winner === 'Победа Маньяка' ? 'text-orange-400' :
+                                    winner === 'Победа Мирных' ? 'text-emerald-400' : 'text-white'
                                 }`}>
                                     {winner}
                                 </h1>
@@ -1702,9 +1717,19 @@
                                     </button>
                                 )}
 
-                                {phase === PHASES.NIGHT && (
-                                    <button onClick={() => handleNightAction(null)} disabled={!!nightAnim} className="w-full py-5 sm:py-6 rounded-full bg-slate-900/95 hover:bg-slate-800 text-white font-black text-lg sm:text-xl tracking-[0.2em] uppercase transition-all transform active:scale-95 shadow-2xl border border-white/20 disabled:opacity-40">
-                                        Пропустить ход роли
+                                {phase === PHASES.NIGHT && currentNightStep && (
+                                    <button 
+                                        onClick={() => handleNightAction(null)} 
+                                        disabled={!!nightAnim} 
+                                        className={`w-full py-5 sm:py-6 rounded-full font-black text-lg sm:text-xl tracking-[0.2em] uppercase transition-all transform active:scale-95 shadow-2xl border disabled:opacity-40 ${
+                                            currentNightStep.isDead
+                                                ? 'bg-rose-950/95 hover:bg-rose-900 text-rose-100 border-rose-500/50'
+                                                : 'bg-slate-900/95 hover:bg-slate-800 text-white border-white/20'
+                                        }`}
+                                    >
+                                        {currentNightStep.isDead
+                                            ? (nightStep + 1 < nightOrder.length ? 'Далее (Имитация хода)' : 'Завершить ночь (Имитация)')
+                                            : 'Пропустить ход роли'}
                                     </button>
                                 )}
 
@@ -1712,7 +1737,6 @@
                                     <button onClick={() => {
                                         saveToHistory();
                                         haptic('medium');
-                                        triggerSound('select');
                                         if (briefingData?.gameOver) { setWinner(briefingData.gameOver); setPhase(PHASES.GAME_OVER); } 
                                         else { setDayCount(d => d + 1); setPhase(PHASES.DAY); }
                                     }} className="w-full py-5 sm:py-6 rounded-full bg-gradient-to-r from-emerald-600 to-emerald-400 text-slate-950 font-black text-lg sm:text-xl tracking-[0.2em] uppercase transition-all transform active:scale-95 shadow-[0_15px_40px_rgba(16,185,129,0.4)] border border-emerald-300 flex items-center justify-center gap-3">
@@ -1722,7 +1746,14 @@
                                 )}
 
                                 {phase === PHASES.GAME_OVER && (
-                                    <button onClick={() => {haptic('light'); triggerSound('select'); setPhase(PHASES.SETUP);}} className="w-full py-5 sm:py-6 rounded-full bg-white text-slate-950 font-black text-lg sm:text-xl tracking-[0.2em] uppercase transition-all transform active:scale-95 shadow-[0_15px_40px_rgba(255,255,255,0.25)] border border-white flex items-center justify-center gap-3">
+                                    <button onClick={() => {
+                                        haptic('light');
+                                        setIsTimerRunning(false);
+                                        setTimeLeft(0);
+                                        setSpeakerId(null);
+                                        setNightAnim(null);
+                                        setPhase(PHASES.SETUP);
+                                    }} className="w-full py-5 sm:py-6 rounded-full bg-white text-slate-950 font-black text-lg sm:text-xl tracking-[0.2em] uppercase transition-all transform active:scale-95 shadow-[0_15px_40px_rgba(255,255,255,0.25)] border border-white flex items-center justify-center gap-3">
                                         <Icon name="RotateCcw" size={24} className="text-indigo-600" />
                                         <span>Новая Партия</span>
                                     </button>
